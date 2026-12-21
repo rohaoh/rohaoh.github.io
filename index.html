@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>aloharoha</title>
+<meta name="description" content="aloharoha 사이트 안내 페이지">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+         font-family:"Noto Sans KR","Nanum Gothic",system-ui,sans-serif;
+         background:linear-gradient(135deg,#1e3a8a,#7c3aed); color:#fff; }
+  main { width:100%; max-width:34rem; text-align:center; padding:2.5rem 2rem;
+         background:rgba(255,255,255,.12); border-radius:1.5rem; backdrop-filter:blur(6px); }
+  h1 { margin:0 0 .5rem; font-size:1.8rem; }
+  p  { margin:.4rem 0; line-height:1.6; opacity:.92; }
+  .dot { display:inline-block; width:.7rem; height:.7rem; border-radius:50%; margin-right:.5rem; background:#fbbf24; vertical-align:baseline; }
+  .dot.on  { background:#4ade80; } .dot.off { background:#f87171; }
+  a.btn { display:inline-block; margin-top:1rem; padding:.55rem 1.1rem; border-radius:.6rem;
+          background:#fff; color:#1e3a8a; text-decoration:none; font-weight:600; }
+  [hidden] { display:none !important; }
+  small { display:block; margin-top:1.4rem; opacity:.7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>환영합니다</h1>
+  <p id="msg"><span class="dot" id="dot"></span><span id="txt">서버 상태 확인 중…</span></p>
+  <p id="sub">잠시만 기다려 주세요.</p>
+  <a class="btn" id="go" href="#" hidden>서버로 이동</a>
+  <small>이 페이지는 GitHub Pages에서 제공됩니다.</small>
+</main>
+
+<noscript><p style="position:fixed;bottom:12px;left:0;right:0;text-align:center">JavaScript가 꺼져 있어 서버 상태를 확인하지 못했습니다.</p></noscript>
+
+<script>
+// ===== 설정 =====
+const TARGET     = "https://aloharoha.duckdns.org/";  // 켜져 있을 때 이동할 주소(VM)
+const TIMEOUT_MS = 3500;                              // 이 시간 안에 응답 없으면 '꺼짐'으로 판단
+// ================
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+// ?stay 를 붙이면 리다이렉트하지 않고 상태만 보여줍니다 (테스트/무한 이동 방지용).
+async function alive() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    // no-cors: 응답 내용은 못 읽지만 '연결 성공 여부'는 알 수 있음. (인증서 오류/연결 실패/시간초과 -> 예외)
+    await fetch(TARGET + "?probe=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: ctl.signal });
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+(async () => {
+  const up = await alive();
+  $("go").href = TARGET;
+  if (up) {
+    $("dot").className = "dot on";
+    $("txt").textContent = "서버가 켜져 있습니다";
+    if (params.has("stay")) {
+      $("sub").textContent = "자동 이동이 꺼져 있습니다(?stay).";
+      $("go").hidden = false;
+    } else {
+      $("sub").textContent = "서버로 이동합니다…";
+      $("go").hidden = false;
+      location.replace(TARGET);
+    }
+  } else {
+    $("dot").className = "dot off";
+    $("txt").textContent = "서버가 꺼져 있거나 접속할 수 없습니다";
+    $("sub").textContent = "지금은 이 안내 페이지만 볼 수 있어요. 나중에 다시 방문해 주세요.";
+  }
+})();
+</script>
+</body>
+</html>
